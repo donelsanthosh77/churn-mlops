@@ -17,8 +17,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-TARGET = "churn"              # 1 if the customer left, 0 otherwise
-ID_COLUMN = "customer_id"     # an identifier: never a feature
+TARGET = "churn"  # 1 if the customer left, 0 otherwise
+ID_COLUMN = "customer_id"  # an identifier: never a feature
 # An explicit list is a contract: new CRM columns never enter the model silently.
 NUMERIC_FEATURES = ["tenure_months", "monthly_charges", "total_charges", "support_calls"]
 CATEGORICAL_FEATURES = ["contract", "payment_method", "internet_service"]
@@ -52,7 +52,8 @@ def build_preprocessor() -> ColumnTransformer:
     return ColumnTransformer(
         [
             ("num", StandardScaler(), numeric),
-            # Unseen categories become all zeros instead of an error; the data contract and drift monitoring must catch them.
+            # Unseen categories become all zeros instead of an error;
+            # the data contract and drift monitoring must catch them.
             ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),
             ("bin", "passthrough", BINARY_FEATURES),
         ]

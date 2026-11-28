@@ -22,16 +22,19 @@ RAW_SCHEMA = pa.DataFrameSchema(
         "is_senior": pa.Column(int, pa.Check.isin([0, 1])),
         "churn": pa.Column(int, pa.Check.isin([0, 1])),
     },
-    # Row-level rule: total charges may not exceed tenure x price by more than 10 % (+1 for rounding).
+    # Row-level rule: total charges may not exceed tenure x price
+    # by more than 10 % (+1 for rounding).
     # Missing totals are allowed.
     checks=pa.Check(
-        lambda df: df["total_charges"].isna()
-        | (df["total_charges"] <= df["tenure_months"] * df["monthly_charges"] * 1.10 + 1.0),
+        lambda df: (
+            df["total_charges"].isna()
+            | (df["total_charges"] <= df["tenure_months"] * df["monthly_charges"] * 1.10 + 1.0)
+        ),
         error="total_charges inconsistent with tenure_months x monthly_charges",
     ),
     name="raw_customers",
-    coerce=True,   # "14" read as text becomes 14; unconvertible values are reported
-    strict=True,   # unexpected columns are an error
+    coerce=True,  # "14" read as text becomes 14; unconvertible values are reported
+    strict=True,  # unexpected columns are an error
 )
 
 # Same contract for customers to score: no label yet.

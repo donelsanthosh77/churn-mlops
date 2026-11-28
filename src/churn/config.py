@@ -13,6 +13,7 @@ PARAMS_FILE = Path("params.yaml")
 
 def load_params(path: str | Path = PARAMS_FILE) -> dict[str, Any]:
     """Return the content of params.yaml as a dictionary."""
-    # safe_load builds only plain dicts, lists, and scalars. The default loader could create arbitrary objects.
+    # safe_load builds only plain dicts, lists, and scalars.
+    # The default loader could create arbitrary objects.
     with open(path, encoding="utf-8") as f:  # explicit encoding: same result on every OS
         return yaml.safe_load(f)

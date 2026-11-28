@@ -28,7 +28,8 @@ def split(df: pd.DataFrame, test_size: float, seed: int) -> tuple[pd.DataFrame, 
 def main() -> None:
     params = load_params()  # every path and value comes from params.yaml
     raw = pd.read_csv(params["data"]["raw_path"])
-    # Training fails fast: any invalid row stops the pipeline. lazy=True reports every problem at once.
+    # Training fails fast: any invalid row stops the pipeline.
+    # lazy=True reports every problem at once.
     df = RAW_SCHEMA.validate(clean(raw), lazy=True)
     train, test = split(df, params["data"]["test_size"], params["seed"])
 

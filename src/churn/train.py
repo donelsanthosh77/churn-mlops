@@ -25,13 +25,13 @@ def main() -> None:
     pipeline = build_pipeline(params["train"], params["seed"])
     pipeline.fit(X_train, y_train)
 
-    proba = pipeline.predict_proba(X_test)[:, 1]   # column 1 = probability of churn
-    roc_auc = roc_auc_score(y_test, proba)          # ranking quality, threshold-free
+    proba = pipeline.predict_proba(X_test)[:, 1]  # column 1 = probability of churn
+    roc_auc = roc_auc_score(y_test, proba)  # ranking quality, threshold-free
     accuracy = accuracy_score(y_test, proba >= 0.5)
-    baseline = 1 - y_test.mean()                    # "nobody churns": the bar to beat
+    baseline = 1 - y_test.mean()  # "nobody churns": the bar to beat
 
     Path("models").mkdir(exist_ok=True)
-    joblib.dump(pipeline, "models/model.joblib")    # preprocessing + model in one file
+    joblib.dump(pipeline, "models/model.joblib")  # preprocessing + model in one file
     print(f"train: roc_auc={roc_auc:.4f} accuracy={accuracy:.4f} (baseline {baseline:.4f})")
 
 

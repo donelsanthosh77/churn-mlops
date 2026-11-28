@@ -1,0 +1,16 @@
+# Single source of truth for every tunable value of the pipeline.
+seed: 42                        # every random draw (split, model) uses this seed
+
+data:
+  raw_path: data/raw/customers.csv   # the CRM export from Step 4
+  processed_dir: data/processed      # where prepare writes train.csv and test.csv
+  test_size: 0.2                     # 20 % of customers for the test set
+
+train:
+  model: random_forest               # random_forest | logistic_regression
+  logistic_regression:
+    C: 1.0                           # regularisation: smaller C, simpler model
+  random_forest:
+    n_estimators: 200                # number of trees
+    max_depth: 8                     # maximum depth of each tree
+    min_samples_leaf: 5              # at least 5 customers per leaf

@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data and models are not stored in Git.
+# Lab 1.4 (DVC) removes the "data/" line, Lab 2.1 removes the "models/" line.
+data/
+models/

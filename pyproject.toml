@@ -13,6 +13,11 @@ dependencies = [
     "scikit-learn>=1.5",
 ]                  # filled in by "uv add"
 
+[project.optional-dependencies]
+train = [
+    "dvc>=3.50",
+]
+
 # Editable install: "import churn" works anywhere, and code changes are visible immediately.
 [build-system]
 requires = ["setuptools>=69"]

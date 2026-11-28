@@ -6,7 +6,8 @@ help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
 install: ## Create the virtual environment
-	uv sync
+	uv sync --extra train
+	uv run pre-commit install
 
 data: ## Generate the raw dataset (stands in for the CRM export)
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv

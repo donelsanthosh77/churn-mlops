@@ -24,8 +24,11 @@ format: ## Fix style automatically
 	uv run ruff check --fix .
 	uv run ruff format .
 
+mlflow-ui: ## Open the MLflow UI on port 5000
+	uv run mlflow ui --backend-store-uri $(MLFLOW_TRACKING_URI) --port 5000
+
 test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data pipeline lint format test
+.PHONY: help install data pipeline mlflow-ui lint format test

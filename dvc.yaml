@@ -22,14 +22,18 @@ stages:
     params:
       - seed
       - train
+      - mlflow
     outs:
       - models/model.joblib
+      - models/metadata.json:
+          cache: false
 
   evaluate:
     cmd: python -m churn.evaluate
     deps:
       - data/processed/test.csv
       - models/model.joblib
+      - models/metadata.json
       - src/churn/evaluate.py
     params:
       - evaluate

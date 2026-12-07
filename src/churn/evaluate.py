@@ -8,10 +8,12 @@ python -m churn.evaluate
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 import joblib
+import mlflow
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
@@ -25,6 +27,7 @@ from churn.config import load_params
 from churn.features import split_xy
 
 METRICS_PATH = Path("reports/metrics.json")
+METADATA_PATH = Path("models/metadata.json")
 
 
 def compute_metrics(y_true, proba, threshold: float) -> dict[str, float]:
@@ -52,6 +55,12 @@ def main() -> int:
     METRICS_PATH.parent.mkdir(exist_ok=True)
     METRICS_PATH.write_text(json.dumps(metrics, indent=2) + "\n")
     print("evaluate:", " ".join(f"{k}={v}" for k, v in metrics.items()))
+
+    # Log the test metrics to the run that trained this model (its id is in metadata.json).
+    run_id = json.loads(METADATA_PATH.read_text())["run_id"]
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    with mlflow.start_run(run_id=run_id):
+        mlflow.log_metrics({f"test_{name}": value for name, value in metrics.items()})
 
     # Quality gate: a model below the bar must not go further.
     if metrics["roc_auc"] < eval_params["min_roc_auc"]:

@@ -1,0 +1,9 @@
+{
+  "run_id": "5eaa784f7a394e3da01ff707f9ffe085",
+  "model_uri": "models:/m-833ec0f9d431468c8f216cd50dd1b465",
+  "model": "random_forest",
+  "cv_roc_auc": 0.8085,
+  "train_rows": 4000,
+  "git_commit": "76fdff2f827ad01d734d1aa81825d6e0249d83e0",
+  "trained_at": "2026-12-07T17:06:06+00:00"
+}

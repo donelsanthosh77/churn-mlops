@@ -1,0 +1,38 @@
+# The training pipeline. "dvc repro" runs only the stages whose inputs changed.
+stages:
+  prepare:
+    cmd: python -m churn.prepare
+    deps:
+      - data/raw/customers.csv
+      - src/churn/prepare.py
+      - src/churn/schema.py
+      - src/churn/config.py
+    params:
+      - seed
+      - data
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m churn.train
+    deps:
+      - data/processed/train.csv
+      - src/churn/train.py
+      - src/churn/features.py
+    params:
+      - seed
+      - train
+    outs:
+      - models/model.joblib
+
+  evaluate:
+    cmd: python -m churn.evaluate
+    deps:
+      - data/processed/test.csv
+      - models/model.joblib
+      - src/churn/evaluate.py
+    params:
+      - evaluate
+    metrics:
+      - reports/metrics.json:
+          cache: false

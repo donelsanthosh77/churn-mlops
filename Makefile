@@ -12,9 +12,9 @@ install: ## Create the virtual environment
 data: ## Generate the raw dataset (stands in for the CRM export)
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
 
-train: ## Prepare the data and train the model
-	uv run python -m churn.prepare
-	uv run python -m churn.train
+pipeline: ## Run the DVC pipeline and show the metrics
+	uv run dvc repro
+	uv run dvc metrics show
 
 lint: ## Check style and common bugs
 	uv run ruff check .
@@ -28,4 +28,4 @@ test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data train lint format test
+.PHONY: help install data pipeline lint format test

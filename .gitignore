@@ -5,9 +5,3 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
-
-# Data and models are not stored in Git.
-# Lab 1.4 (DVC) removes the "data/" line, Lab 2.1 removes the "models/" line.
-# Produced by the pipeline (Lab 2.1 removes this line)
-data/processed/
-models/

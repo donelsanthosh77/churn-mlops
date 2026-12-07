@@ -10,3 +10,5 @@ mlruns/
 mlartifacts/
 reports/*
 !reports/metrics.json
+models/champion/
+data/production/

@@ -27,8 +27,17 @@ format: ## Fix style automatically
 mlflow-ui: ## Open the MLflow UI on port 5000
 	uv run mlflow ui --backend-store-uri $(MLFLOW_TRACKING_URI) --port 5000
 
+register: ## Register the last trained model as @challenger
+	uv run python -m churn.registry register
+
+promote: ## Promote @challenger if it beats @champion
+	uv run python -m churn.registry promote
+
+export: ## Export @champion to models/champion
+	uv run python -m churn.registry export
+
 test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data pipeline mlflow-ui lint format test
+.PHONY: help install data pipeline mlflow-ui register promote export lint format test

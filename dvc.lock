@@ -54,7 +54,7 @@ stages:
           model_name: churn-classifier
         seed: 42
         train:
-          model: random_forest
+          model: logistic_regression
           logistic_regression:
             C: 1.0
           random_forest:
@@ -64,12 +64,12 @@ stages:
     outs:
     - path: models/metadata.json
       hash: md5
-      md5: 1d701fdfcde672da2110407cae0b0e98
-      size: 291
+      md5: 4787d33ae140bd04bb4da0adb76f1f77
+      size: 297
     - path: models/model.joblib
       hash: md5
-      md5: e1a3679c2f49c1cefc4c0043db3f2a13
-      size: 4091842
+      md5: c3405a3209fb3ec8900d7fad876c5d60
+      size: 4833
   evaluate:
     cmd: python -m churn.evaluate
     deps:
@@ -79,12 +79,12 @@ stages:
       size: 62777
     - path: models/metadata.json
       hash: md5
-      md5: 1d701fdfcde672da2110407cae0b0e98
-      size: 291
+      md5: 4787d33ae140bd04bb4da0adb76f1f77
+      size: 297
     - path: models/model.joblib
       hash: md5
-      md5: e1a3679c2f49c1cefc4c0043db3f2a13
-      size: 4091842
+      md5: c3405a3209fb3ec8900d7fad876c5d60
+      size: 4833
     - path: src/churn/evaluate.py
       hash: md5
       md5: df1007497573445d9162f0c3851c14bc
@@ -97,5 +97,5 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 207c141e01748653bf635cd65a10ebe6
+      md5: b6a4bd755a4d7632ada9a4f4c942d7bc
       size: 104

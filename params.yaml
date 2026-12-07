@@ -7,7 +7,7 @@ data:
   test_size: 0.2                     # 20 % of customers for the test set
 
 train:
-  model: random_forest               # random_forest | logistic_regression
+  model: logistic_regression             # random_forest | logistic_regression
   logistic_regression:
     C: 1.0                           # regularisation: smaller C, simpler model
   random_forest:

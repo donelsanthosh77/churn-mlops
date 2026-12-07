@@ -8,3 +8,5 @@ __pycache__/
 mlflow.db
 mlruns/
 mlartifacts/
+reports/*
+!reports/metrics.json

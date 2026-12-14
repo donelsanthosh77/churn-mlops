@@ -16,7 +16,7 @@ train:
     min_samples_leaf: 5              # at least 5 customers per leaf
 
 evaluate:
-  threshold: 0.5                     # probability above which we predict "churn"
+  threshold: 0.4                     # probability above which we predict "churn"
   min_roc_auc: 0.75                  # quality gate: below this, the pipeline fails
 
 mlflow:

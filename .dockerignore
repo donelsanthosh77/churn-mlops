@@ -1,0 +1,12 @@
+# Never sent to the build: heavy, private, or rebuilt inside the image.
+.venv
+.git
+.dvc/cache
+data
+mlruns
+mlartifacts
+mlflow.db
+logs
+reports
+tests
+**/__pycache__

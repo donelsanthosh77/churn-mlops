@@ -39,8 +39,14 @@ export: ## Export @champion to models/champion
 serve: ## Serve the champion model on port 8000
 	MODEL_PATH=models/champion/model.joblib PREDICTION_LOG=logs/predictions.jsonl uv run uvicorn churn.api:app --reload --port 8000
 
+docker-build: ## Build the API image with the champion model
+	docker build --build-arg MODEL_DIR=models/champion -t churn-api:local .
+
+docker-run: ## Run the API image on port 8000
+	docker run --rm -p 8000:8000 churn-api:local
+
 test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data pipeline mlflow-ui register promote export serve lint format test
+.PHONY: help install data pipeline mlflow-ui register promote export serve docker-build docker-run lint format test

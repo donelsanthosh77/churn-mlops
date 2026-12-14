@@ -118,6 +118,23 @@ def load_model(path: str | Path) -> tuple[object, str]:
     return model, str(meta.get("version") or meta.get("run_id") or "unknown")
 
 
+def write_log(path, version: str, rows: list[dict], predictions, shadow) -> None:
+    """Append one JSON line per prediction (inputs + output), for the drift report."""
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        for i, row in enumerate(rows):
+            record = {
+                "timestamp": now,
+                "model_version": version,
+                **row,
+                "churn_probability": predictions[i].churn_probability,
+            }
+            if shadow is not None:
+                record["shadow_probability"] = round(float(shadow[i]), 4)
+            f.write(json.dumps(record) + "\n")
+
+
 def create_app(
     model_path: str | Path | None = None,
     prediction_log: str | Path | None = None,
@@ -213,19 +230,10 @@ def create_app(
             metrics.monthly_charges.observe(row["monthly_charges"])
 
         if prediction_log:
-            now = datetime.now(UTC).isoformat(timespec="seconds")
-            Path(prediction_log).parent.mkdir(parents=True, exist_ok=True)
-            with open(prediction_log, "a", encoding="utf-8") as f:
-                for i, row in enumerate(rows):
-                    record = {
-                        "timestamp": now,
-                        "model_version": state.version,
-                        **row,
-                        "churn_probability": predictions[i].churn_probability,
-                    }
-                    if shadow is not None:
-                        record["shadow_probability"] = round(float(shadow[i]), 4)
-                    f.write(json.dumps(record) + "\n")
+            try:  # a logging failure must never fail the prediction
+                write_log(prediction_log, state.version, rows, predictions, shadow)
+            except OSError:
+                error_log.exception("could not write the prediction log")
 
         return PredictResponse(model_version=state.version, predictions=predictions)
 

@@ -1,0 +1,101 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token by default; only the image job gets more.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older, now pointless run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install the locked dependencies
+        run: uv sync --frozen --extra train
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Test
+        run: uv run pytest
+
+  train:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # full history, so we can compare with main
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install the locked dependencies
+        run: uv sync --frozen --extra train
+      - name: Get the data
+        # Our DVC remote is a folder on a laptop, so CI regenerates the same
+        # deterministic dataset. With a real remote: uv run dvc pull
+        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+      - name: Run the pipeline (the quality gate fails the job)
+        run: uv run dvc repro
+      - name: Metrics in the job summary
+        run: |
+          echo "## Test metrics" >> "$GITHUB_STEP_SUMMARY"
+          uv run dvc metrics show --md >> "$GITHUB_STEP_SUMMARY"
+      - name: Change versus main (pull requests only)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true  # no baseline on the very first run
+        run: |
+          echo "## Change versus main" >> "$GITHUB_STEP_SUMMARY"
+          uv run dvc metrics diff origin/main --md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: |
+            models/model.joblib
+            models/metadata.json
+            reports/metrics.json
+
+  image:
+    needs: train
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write  # only this job may push to GitHub Packages
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: .  # restores models/ and reports/ as they were uploaded
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lowercase image name (registry requirement)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: MODEL_DIR=models
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

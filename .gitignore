@@ -12,3 +12,4 @@ reports/*
 !reports/metrics.json
 models/champion/
 data/production/
+logs/

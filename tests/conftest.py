@@ -40,5 +40,7 @@ def model_file(model, tmp_path_factory):
     """The model saved in a temporary folder with its metadata. Never touches models/."""
     folder = tmp_path_factory.mktemp("model")
     joblib.dump(model, folder / "model.joblib")
-    (folder / "metadata.json").write_text(json.dumps({"seed": 42, "model": "random_forest"}))
+    (folder / "metadata.json").write_text(
+        json.dumps({"version": "test", "seed": 42, "model": "random_forest"})
+    )
     return folder / "model.joblib"

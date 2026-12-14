@@ -36,8 +36,11 @@ promote: ## Promote @challenger if it beats @champion
 export: ## Export @champion to models/champion
 	uv run python -m churn.registry export
 
+serve: ## Serve the champion model on port 8000
+	MODEL_PATH=models/champion/model.joblib PREDICTION_LOG=logs/predictions.jsonl uv run uvicorn churn.api:app --reload --port 8000
+
 test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data pipeline mlflow-ui register promote export lint format test
+.PHONY: help install data pipeline mlflow-ui register promote export serve lint format test

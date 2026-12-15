@@ -44,7 +44,7 @@ def test_health(client):
 
 
 def test_model_endpoint_reports_the_version(client):
-    assert client.get("/model").json()["model_version"] == "test"
+    assert client.get("/model").json()["version"] == "test"
 
 
 def test_predict_returns_one_probability_per_customer(client):
@@ -84,8 +84,10 @@ def test_empty_batch_is_rejected(client):
 def test_metrics_are_exposed(client):
     client.post("/predict", json={"customers": [CUSTOMER]})
     text = client.get("/metrics").text
-    assert 'churn_api_requests_total{path="/predict",status="200"} 1.0' in text
-    assert "churn_predictions_total" in text
+    assert 'churn_api_requests_total{endpoint="/predict",status="200"} 1.0' in text
+    assert 'churn_predictions_total{label="churn"}' in text
+    assert 'churn_predictions_total{label="stay"}' in text
+    assert 'endpoint="/metrics"' not in text  # scrapes are not counted
     assert 'churn_model_info{version="test"} 1.0' in text
 
 
@@ -106,7 +108,11 @@ def test_shadow_model_is_scored_logged_but_never_returned(model_file, tmp_path):
         metrics = c.get("/metrics").text
     assert "shadow" not in json.dumps(body)  # the caller never sees it
     assert "shadow_probability" in json.loads(log.read_text().splitlines()[0])
-    assert "churn_shadow_predictions_total 1.0" in metrics
+    # Same model on both sides: one comparison, no difference, no disagreement.
+    assert "churn_shadow_abs_diff_count 1.0" in metrics
+    # A bucket, not the exact sum: a forest adds its trees in any order (noise of 1e-17).
+    assert 'churn_shadow_abs_diff_bucket{le="0.01"} 1.0' in metrics
+    assert "churn_shadow_disagreements_total 0.0" in metrics
 
 
 def test_a_failing_shadow_model_never_breaks_predictions(model_file, tmp_path):

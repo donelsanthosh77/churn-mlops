@@ -80,14 +80,18 @@ class Metrics:
         self.registry = CollectorRegistry()
         r = self.registry
         self.requests = Counter(
-            "churn_api_requests_total", "HTTP requests", ["path", "status"], registry=r
+            "churn_api_requests_total", "HTTP requests", ["endpoint", "status"], registry=r
         )
         self.latency = Histogram(
-            "churn_api_request_latency_seconds", "Request latency", ["path"], registry=r
+            "churn_api_request_latency_seconds", "Request latency", ["endpoint"], registry=r
         )
         self.predictions = Counter(
-            "churn_predictions_total", "Predictions served", ["churn"], registry=r
+            "churn_predictions_total", "Predictions by class", ["label"], registry=r
         )
+        # Create both series at 0 now: a series that first appears with a non-zero value
+        # hides its first increase from rate().
+        for label in ("churn", "stay"):
+            self.predictions.labels(label)
         self.probability = Histogram(
             "churn_prediction_probability",
             "Predicted churn probability",
@@ -101,21 +105,29 @@ class Metrics:
             registry=r,
         )
         self.model_info = Gauge("churn_model_info", "Model being served", ["version"], registry=r)
-        self.shadow_predictions = Counter(
-            "churn_shadow_predictions_total", "Shadow predictions", registry=r
+        self.shadow_disagreements = Counter(
+            "churn_shadow_disagreements_total",
+            "Customers for which the shadow model takes the other decision",
+            registry=r,
+        )
+        self.shadow_abs_diff = Histogram(
+            "churn_shadow_abs_diff",
+            "Absolute difference between shadow and served probabilities",
+            buckets=[0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0],
+            registry=r,
         )
         self.shadow_errors = Counter(
             "churn_shadow_errors_total", "Shadow model failures", registry=r
         )
 
 
-def load_model(path: str | Path) -> tuple[object, str]:
-    """The model and its version (from metadata.json next to it, if present)."""
+def load_model(path: str | Path) -> tuple[object, dict]:
+    """The model and its metadata (metadata.json next to it, if present)."""
     path = Path(path)
     model = joblib.load(path)
     meta_path = path.parent / "metadata.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    return model, str(meta.get("version") or meta.get("run_id") or "unknown")
+    return model, meta
 
 
 def write_log(path, version: str, rows: list[dict], predictions, shadow) -> None:
@@ -152,10 +164,12 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # Load once at startup, never per request.
-        app.state.model, app.state.version = load_model(model_path)
+        app.state.model, app.state.metadata = load_model(model_path)
+        meta = app.state.metadata
+        app.state.version = str(meta.get("version") or meta.get("run_id") or "unknown")
         app.state.shadow = None
         if shadow_model_path:
-            app.state.shadow, app.state.shadow_version = load_model(shadow_model_path)
+            app.state.shadow, _ = load_model(shadow_model_path)
         metrics.model_info.labels(version=app.state.version).set(1)
         yield
 
@@ -169,8 +183,10 @@ def create_app(
         duration = time.perf_counter() - start
         response.headers["X-Request-ID"] = request_id
         path = request.url.path
-        metrics.requests.labels(path=path, status=str(response.status_code)).inc()
-        metrics.latency.labels(path=path).observe(duration)
+        if path == "/metrics":  # Prometheus scrapes every few seconds: counting it is noise
+            return response
+        metrics.requests.labels(endpoint=path, status=str(response.status_code)).inc()
+        metrics.latency.labels(endpoint=path).observe(duration)
         access_log.info(
             json.dumps(
                 {
@@ -193,8 +209,9 @@ def create_app(
         return {"status": "ok"}
 
     @app.get("/model")
-    def model_info(request: Request) -> dict[str, str]:
-        return {"model_version": request.app.state.version, "model_path": str(model_path)}
+    def model_info(request: Request) -> dict:
+        # The version, plus everything metadata.json knows about the model (lineage).
+        return {"version": request.app.state.version, **request.app.state.metadata}
 
     @app.post("/predict", response_model=PredictResponse, dependencies=[Depends(check_key)])
     def predict(body: PredictRequest, request: Request) -> PredictResponse:
@@ -212,7 +229,10 @@ def create_app(
         if state.shadow is not None:
             try:  # the shadow must never break the real answer
                 shadow = state.shadow.predict_proba(X)[:, 1]
-                metrics.shadow_predictions.inc(len(shadow))
+                for served, other in zip(proba, shadow, strict=True):
+                    metrics.shadow_abs_diff.observe(abs(float(other) - float(served)))
+                    if (other >= threshold) != (served >= threshold):
+                        metrics.shadow_disagreements.inc()
             except Exception:
                 metrics.shadow_errors.inc()
                 error_log.exception("shadow model failed")
@@ -220,12 +240,11 @@ def create_app(
         predictions = []
         for i, row in enumerate(rows):
             p = round(float(proba[i]), 4)
+            churn = bool(proba[i] >= threshold)
             predictions.append(
-                Prediction(
-                    customer_id=row["customer_id"], churn_probability=p, churn=p >= threshold
-                )
+                Prediction(customer_id=row["customer_id"], churn_probability=p, churn=churn)
             )
-            metrics.predictions.labels(churn=str(p >= threshold).lower()).inc()
+            metrics.predictions.labels("churn" if churn else "stay").inc()
             metrics.probability.observe(p)
             metrics.monthly_charges.observe(row["monthly_charges"])
 

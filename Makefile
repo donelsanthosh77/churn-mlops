@@ -1,6 +1,8 @@
 # Shortcuts shared by the whole team. "make help" lists them.
 # Recipe lines MUST start with a tab character, not spaces.
 .DEFAULT_GOAL := help
+# Used when the shell does not set it: the same default as the Python code.
+MLFLOW_TRACKING_URI ?= sqlite:///mlflow.db
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -11,6 +13,10 @@ install: ## Create the virtual environment
 
 data: ## Generate the raw dataset (stands in for the CRM export)
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+
+train: ## Prepare the data and train the model
+	uv run python -m churn.prepare
+	uv run python -m churn.train
 
 pipeline: ## Run the DVC pipeline and show the metrics
 	uv run dvc repro
@@ -57,4 +63,4 @@ test: ## Run the test suite
 	uv run pytest
 
 # These targets are commands, not files: always run them.
-.PHONY: help install data pipeline mlflow-ui register promote export serve docker-build docker-run up down lint format test
+.PHONY: help install data train pipeline mlflow-ui register promote export serve docker-build docker-run up down lint format test

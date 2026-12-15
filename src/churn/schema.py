@@ -69,7 +69,9 @@ def quarantine(
             raise
         cases = cases.assign(index=cases["index"].astype(int))
         # One readable label per failing rule, e.g. "contract: isin([...])" or "row: ...".
-        label = cases["column"].fillna("row") + ": " + cases["check"].astype(str)
+        # A row-level rule is reported once per column: name it "row" to keep a single reason.
+        column = cases["column"].where(cases["schema_context"] == "Column", "row").fillna("row")
+        label = column + ": " + cases["check"].astype(str)
         reasons = label.groupby(cases["index"]).agg(lambda s: "; ".join(sorted(set(s))))
         invalid = df.loc[reasons.index].assign(reason=reasons.to_numpy())
         valid = schema.validate(df.drop(index=reasons.index), lazy=True)

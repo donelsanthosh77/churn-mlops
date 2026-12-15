@@ -112,6 +112,15 @@ def test_quarantine_sets_bad_rows_aside_with_a_reason():
     assert invalid["reason"].str.len().gt(0).all()
 
 
+def test_quarantine_reports_a_row_level_rule_once():
+    week = generate_customers(300, seed=21, duplicates=False).drop(columns="churn")
+    week.loc[9, "total_charges"] = 99_999.0  # impossible for this tenure and price
+    _, invalid = quarantine(week[["customer_id", *FEATURES]])
+    assert invalid["reason"].tolist() == [
+        "row: total_charges inconsistent with tenure_months x monthly_charges"
+    ]
+
+
 def test_check_batch_rejects_truncated_export():
     week = generate_customers(300, seed=21, duplicates=False)
     with pytest.raises(BatchError):

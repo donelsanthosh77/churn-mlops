@@ -14,3 +14,10 @@ models/champion/
 models/legacy/
 data/production/
 logs/
+# Secrets
+.env
+.env.*
+# Test tools
+.hypothesis/
+.coverage
+htmlcov/

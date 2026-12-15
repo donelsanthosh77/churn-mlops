@@ -17,8 +17,8 @@ stages:
       size: 1548
     - path: src/churn/schema.py
       hash: md5
-      md5: 1dfc2977c7c88bb770b5e6714456df87
-      size: 3512
+      md5: 784ae53d307ba5da2e6624688bc77d2a
+      size: 3681
     params:
       params.yaml:
         data:

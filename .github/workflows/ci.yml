@@ -47,7 +47,8 @@ jobs:
       - name: Get the data
         # Our DVC remote is a folder on a laptop, so CI regenerates the same
         # deterministic dataset. With a real remote: uv run dvc pull
-        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+        # These arguments must match the current data version (data-v2).
+        run: uv run python -m churn.data --n 5000 --seed 2026 --drift 1.0 --out data/raw/customers.csv
       - name: Run the pipeline (the quality gate fails the job)
         run: uv run dvc repro
       - name: Metrics in the job summary

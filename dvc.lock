@@ -5,8 +5,8 @@ stages:
     deps:
     - path: data/raw/customers.csv
       hash: md5
-      md5: b71192fbd06b7f9d784905b93a51e858
-      size: 314469
+      md5: 91c668fe8ea26324001941caabb76ee4
+      size: 325684
     - path: src/churn/config.py
       hash: md5
       md5: 865df6d9fe0714aa1cd6f85178598093
@@ -29,16 +29,16 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: 9363d0f3492085c9af3cf077505ea75b.dir
-      size: 313063
+      md5: bf06f5ad84314fd139481bcc79008d2d.dir
+      size: 324207
       nfiles: 2
   train:
     cmd: python -m churn.train
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: eba3906d6ce9b49c16c9fc41177e66de
-      size: 250286
+      md5: b8ed5d58780884ef0bf3bdce0c8ea5c4
+      size: 259623
     - path: src/churn/features.py
       hash: md5
       md5: 96d92196d7cf58f30d657bf1a546843c
@@ -64,26 +64,26 @@ stages:
     outs:
     - path: models/metadata.json
       hash: md5
-      md5: 4787d33ae140bd04bb4da0adb76f1f77
+      md5: ee1d5273071319f46f34935348fee5c9
       size: 297
     - path: models/model.joblib
       hash: md5
-      md5: c3405a3209fb3ec8900d7fad876c5d60
+      md5: 02ba6c1ca7f8aa3048746a672bf3a45f
       size: 4833
   evaluate:
     cmd: python -m churn.evaluate
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
-      size: 62777
+      md5: 9e0ce681bc1f5f18cf9dbd37274ee7b7
+      size: 64584
     - path: models/metadata.json
       hash: md5
-      md5: 4787d33ae140bd04bb4da0adb76f1f77
+      md5: ee1d5273071319f46f34935348fee5c9
       size: 297
     - path: models/model.joblib
       hash: md5
-      md5: c3405a3209fb3ec8900d7fad876c5d60
+      md5: 02ba6c1ca7f8aa3048746a672bf3a45f
       size: 4833
     - path: src/churn/evaluate.py
       hash: md5
@@ -97,5 +97,5 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: b6a4bd755a4d7632ada9a4f4c942d7bc
-      size: 104
+      md5: bca2aa62657558feaad2d061fa215072
+      size: 102

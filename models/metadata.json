@@ -1,9 +1,9 @@
 {
-  "run_id": "85c704461be2448b8aa74d25b1a8113c",
-  "model_uri": "models:/m-a05a746cc68243d48c29668443b5b270",
+  "run_id": "76ac8c6252ae4163896c5bef254e6973",
+  "model_uri": "models:/m-34d869b6442c4c48931975794b092e0a",
   "model": "logistic_regression",
-  "cv_roc_auc": 0.8243,
+  "cv_roc_auc": 0.8763,
   "train_rows": 4000,
-  "git_commit": "a4c2f508f0efbcc32ba3e31f689b4e2d69505a99",
-  "trained_at": "2026-12-07T18:29:42+00:00"
+  "git_commit": "09be58769438c7963b1104e6cd908487e02c7066",
+  "trained_at": "2026-12-15T00:14:20+00:00"
 }

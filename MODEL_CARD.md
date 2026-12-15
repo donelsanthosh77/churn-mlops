@@ -1,9 +1,11 @@
-# Model card: churn-classifier v2
+# Model card: churn-classifier v3
 
 ## Model details
 - Logistic regression (C=1.0) in a scikit-learn pipeline: ratio features, scaling, one-hot encoding.
-- Registered as `churn-classifier` version 2, alias `@champion`, in the MLflow registry.
-- Trained by the DVC pipeline (`dvc repro`), seed 42. Replaced version 1 (random forest).
+- Registered as `churn-classifier` version 3, alias `@champion`, in the MLflow registry.
+- Trained by the DVC pipeline (`dvc repro`), seed 42. Replaced version 2 (same algorithm, trained on `data-v1`).
+- Rollback: `uv run python -m churn.registry alias champion 2`, then `make export` and
+  `docker compose up --build -d api` (rehearsed: under 30 seconds).
 
 ## Intended use
 - Rank TelcoNova customers by their risk of leaving, so the retention team calls the riskiest first.
@@ -15,40 +17,49 @@
 - Explaining *why* a specific customer leaves: the scores are correlations, not causes.
 
 ## Training data
-- 5 000 synthetic CRM customers (seed 42), deduplicated, 4 000 in the stratified training split.
-- Churn rate 27.3 %. Data versioned with DVC (tag `data-v1`).
+- CRM export of 5 000 synthetic customers after the price increase (DVC tag `data-v2`, seed 2026,
+  drift 1.0), deduplicated, 4 000 in the stratified training split.
+- Churn rate 31.1 %. Only the new market is used: adding `data-v1` scores 0.878 instead of 0.894 on
+  the week after the price increase.
 
 ## Evaluation data
-- 1 000 held-out customers (stratified test split), never used for training or model selection.
+- 1 000 held-out customers of `data-v2` (stratified test split), never used for training.
+- 600 labelled customers of the week after the price increase, to compare versions 2 and 3.
 
-## Metrics (test set)
+## Metrics
 | Metric | Value |
 |---|---|
-| ROC AUC | 0.8571 |
-| Cross-validated ROC AUC (training set) | 0.8243 |
-| Accuracy at threshold 0.5 | 0.808 (baseline "nobody churns": 0.727) |
-| Precision / recall at 0.5 | 0.698 / 0.524 |
-| F1 | 0.598 |
+| ROC AUC (test set of `data-v2`) | 0.8714 |
+| Cross-validated ROC AUC (training set) | 0.8763 |
+| Accuracy at threshold 0.5 | 0.800 (baseline "nobody churns": 0.689) |
+| Precision / recall at 0.5 | 0.696 / 0.633 |
+| F1 | 0.663 |
+| ROC AUC on the week after the price increase (600 customers) | 0.894 (v2: 0.796) |
 
-Against version 1 on the same test set: +0.0143 ROC AUC, 95 % paired bootstrap interval [+0.0057, +0.0231].
+Against version 2 on that week: +0.0983 ROC AUC, 95 % paired bootstrap interval [+0.0624, +0.1367].
 
-## Metrics per slice (test set)
+## Metrics per slice (test set of `data-v2`)
 | Slice | Customers | Churn rate | ROC AUC | Recall at 0.5 |
 |---|---|---|---|---|
-| Seniors | 169 | 32.5 % | 0.844 | 0.545 |
-| Non-seniors | 831 | 26.2 % | 0.859 | 0.518 |
-| Month-to-month | 528 | 39.0 % | 0.822 | 0.631 |
-| One-year | 262 | 20.6 % | 0.810 | 0.222 |
-| Two-year | 210 | 6.2 % | 0.888 | 0.077 |
+| Seniors | 159 | 29.6 % | 0.880 | 0.745 |
+| Non-seniors | 841 | 31.4 % | 0.870 | 0.614 |
+| Month-to-month | 642 | 33.5 % | 0.880 | 0.665 |
+| One-year | 218 | 27.1 % | 0.849 | 0.576 |
+| Two-year | 140 | 26.4 % | 0.856 | 0.541 |
 
 ## Limitations
 - Trained on synthetic data; real CRM data will behave differently.
-- Recall is low for one- and two-year contracts: few churners there, so most are missed at 0.5.
-- Performance will degrade when prices or the customer mix change (drift); monitoring is planned on Day 4.
-- Small slices (seniors: 169 customers) give noisy estimates.
+- Specialised in the market after the price increase: on a week of the old market, a model trained
+  on `data-v2` alone scores 0.728 (0.845 when trained on `data-v1`). If prices go back down, retrain.
+- Performance will degrade when prices or the customer mix change again. `churn.monitoring` (PSI,
+  domain classifier, ROC AUC on labelled weeks) and the `ChurnRateShift` alert watch for it.
+- Small slices (seniors: 159 customers, 47 churners) give noisy estimates.
 
 ## Ethical considerations
-- `is_senior` is an input. Tests check that seniors are ranked as well as others (ROC AUC gap < 0.10) and caught at a similar rate (recall gap < 0.10).
+- `is_senior` is an input. Seniors are ranked as well as others (ROC AUC gap 0.01), but at threshold
+  0.5 the model catches more of the churning seniors (recall 0.745 against 0.614). This gap of 0.13
+  is above the 0.10 limit used in the model tests; it rests on 47 senior churners and means more
+  retention offers for seniors, not fewer. Review it on the next labelled weeks.
 - A high score should lead to a retention offer, never to worse treatment.
 
 ## Owners

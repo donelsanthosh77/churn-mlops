@@ -11,5 +11,6 @@ mlartifacts/
 reports/*
 !reports/metrics.json
 models/champion/
+models/legacy/
 data/production/
 logs/
